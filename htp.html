@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How to Play 2048</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Poppins", sans-serif;
+    }
+
+    body {
+        background: #b3a59b; 
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        padding: 20px;
+    }
+
+
+    .card {
+        background: #f4e8d2;
+        padding: 50px 60px;
+        border-radius: 30px;
+        width: 75%;
+        max-width: 880px;
+        box-shadow: 0px 10px 25px rgba(0,0,0,0.18);
+        animation: fadeIn 0.5s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+        font-size: 34px;
+        font-weight: 700;
+        color: #6b625b;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+
+    ol {
+        font-size: 20px;
+        line-height: 1.7;
+        color: #3a3a3a;
+        padding-left: 22px;
+    }
+
+    li {
+        margin-bottom: 12px;
+    }
+
+    .sub {
+        margin-left: 22px;
+        font-size: 18px;
+        color: #555;
+        margin-top: 5px;
+    }
+
+    .back-btn {
+        position: absolute;
+        bottom: 40px;
+        right: 40px;
+        padding: 12px 28px;
+        font-size: 18px;
+        font-weight: 600;
+        border: none;
+        border-radius: 40px;
+        cursor: pointer;
+        color: white;
+        background: linear-gradient(135deg, #7a716a, #49423e);
+        box-shadow: 0px 6px 15px rgba(0,0,0,0.25);
+        transition: 0.25s ease-in-out;
+    }
+
+    .back-btn:hover {
+        transform: translateY(-3px);
+        background: linear-gradient(135deg, #8b827b, #5a524e);
+    }
+
+    .back-btn:active {
+        transform: scale(0.95);
+    }
+</style>
+</head>
+<body>
+
+<div class="card">  
+    <h2>How to Play 2048</h2>
+
+    <ol>
+        <li>Move the tiles using the arrow keys (or swipe on mobile).</li>
+
+        <li>Combine tiles with the same number to create a new tile with their sum.
+            <div class="sub">• Example: 2 + 2 = 4, 4 + 4 = 8</div>
+        </li>
+
+        <li>Every move adds a new tile (2 or 4) to the board.</li>
+
+        <li>Plan your moves to avoid filling up the grid.</li>
+
+        <li>The goal is to reach the 2048 tile — but you can keep playing to reach even higher scores!</li>
+
+        <li>The game ends when no more moves are possible.</li>
+    </ol>
+</div>
+
+<button class="back-btn" onclick="window.location.href='index.html'">Back</button>
+
+</body>
+</html>

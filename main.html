@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>2048 Game</title>
+<style>
+  :root {
+    --bg: #faf8ef;
+    --board: #bbada0;
+    --tile-empty: #cdc1b4;
+    --text-dark: #776e65;
+    --text-light: #f9f6f2;
+    --score-bg: #bbada0;
+  }
+  * { box-sizing: border-box; font-family: "Helvetica Neue", Arial, sans-serif; }
+  body {
+    margin: 0;
+    padding: 30px;
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #particles-js {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+  }
+  .count-particles {
+    position: fixed;
+    top: 0;
+    right: 0;
+    color: #666;
+    background: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    padding: 5px 10px;
+    font-family: Helvetica, Arial, sans-serif;
+    z-index: 10;
+  }
+  .game-wrap {
+    width: 600px;
+    position: relative;
+    z-index: 1;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 36px; }
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .score-box {
+    background: var(--score-bg);
+    color: var(--text-light);
+    padding: 12px 16px;
+    border-radius: 6px;
+    text-align: center;
+    min-width: 90px;
+  }
+  .score-box small {
+    display: block;
+    font-size: 13px;
+    opacity: 0.9;
+  }
+  button {
+    background: #8f7a66;
+    color: var(--text-light);
+    border: none;
+    padding: 10px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .board {
+    position: relative;
+    background: var(--board);
+    padding: 24px;
+    border-radius: 6px;
+    width: 600px;
+    height: 600px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15) inset;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 18px;
+    width: 100%;
+    height: 100%;
+  }
+  .cell {
+    background: var(--tile-empty);
+    border-radius: 4px;
+  }
+  .tile {
+    position: absolute;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    user-select: none;
+    transition: top 150ms ease, left 150ms ease, transform 150ms ease;
+    color: var(--text-dark);
+  }
+  .tile.new {
+    animation: pop 200ms ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.3); }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  .tile.merged {
+    animation: mergePop 180ms ease;
+  }
+  @keyframes mergePop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+  
+
+  .tile[data-value="2"] { background: #eee4da; font-size: 36px; }
+  .tile[data-value="4"] { background: #ede0c8; font-size: 36px; }
+  .tile[data-value="8"] { background: #f2b179; color: var(--text-light); font-size: 36px; }
+  .tile[data-value="16"] { background: #f59563; color: var(--text-light); font-size: 34px; }
+  .tile[data-value="32"] { background: #f67c5f; color: var(--text-light); font-size: 34px; }
+  .tile[data-value="64"] { background: #f65e3b; color: var(--text-light); font-size: 34px; }
+  .tile[data-value="128"] { background: #edcf72; color: var(--text-light); font-size: 32px; }
+  .tile[data-value="256"] { background: #edcc61; color: var(--text-light); font-size: 32px; }
+  .tile[data-value="512"] { background: #edc850; color: var(--text-light); font-size: 32px; }
+  .tile[data-value="1024"] { background: #edc53f; color: var(--text-light); font-size: 30px; }
+  .tile[data-value="2048"] { background: #edc22e; color: var(--text-light); font-size: 30px; }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(238, 228, 218, 0.5);
+    z-index: 20;
+    flex-direction: column;
+    font-size: 24px;
+    gap: 16px;
+  }
+  .overlay button {
+    padding: 10px 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Particles container -->
+<div id="particles-js"></div>
+
+<!-- Particles count display -->
+<div class="count-particles">
+  <span class="js-count-particles">--</span> particles
+</div>
+
+<div class="game-wrap">
+  <header>
+    <h1>2048</h1>
+    <div class="controls">
+      <div class="score-box">
+        <strong id="score">0</strong>
+        <small>Score</small>
+      </div>
+      <div class="score-box">
+        <strong id="highScore">0</strong>
+        <small>High Score</small>
+      </div>
+      <button id="newGame">New Game</button>
+      <button class="back-btn" onclick="window.location.href='index.html'">Back</button>
+    </div>
+  </header>
+  <div class="board" id="board">
+    <div class="grid" id="grid"></div>
+    <div id="tilesLayer" style="position:absolute; inset:24px; pointer-events:none;"></div>
+    <div id="winOverlay" class="overlay" style="display:none;">
+      <div>You reached 2048 — You Win!</div>
+      <button id="keepGoing">Keep going</button>
+      <button id="restart1">Restart</button>
+    </div>
+    <div id="loseOverlay" class="overlay" style="display:none;">
+      <div>Game Over</div>
+      <button id="restart2">Restart</button>
+    </div>
+  </div>
+</div>
+
+<!-- Load particles.js library -->
+<script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+<script>
+  /* particlesJS.load(@dom-id, @path-json, @callback (optional)); */
+  particlesJS("particles-js", {
+    particles: {
+      number: {
+        value: 80,
+        density: {
+          enable: true,
+          value_area: 800
+        }
+      },
+      color: { value: "#888" },
+      shape: {
+        type: "circle",
+        stroke: {
+          width: 0,
+          color: "#000"
+        }
+      },
+      opacity: {
+        value: 0.5,
+        random: false,
+        anim: {
+          enable: false,
+          speed: 1,
+          opacity_min: 0.1,
+          sync: false
+        }
+      },
+      size: {
+        value: 3,
+        random: true,
+        anim: {
+          enable: false,
+          speed: 40,
+          size_min: 0.1,
+          sync: false
+        }
+      },
+      line_linked: {
+        enable: true,
+        distance: 150,
+        color: "#888",
+        opacity: 0.4,
+        width: 1
+      },
+      move: {
+        enable: true,
+        speed: 3,
+        direction: "none",
+        random: false,
+        straight: false,
+        bounce: false,
+        attract: {
+          enable: false,
+          rotateX: 600,
+          rotateY: 1200
+        }
+      }
+    },
+    interactivity: {
+      detect_on: "canvas",
+      events: {
+        onhover: {
+          enable: true,
+          mode: "grab"
+        },
+        onclick: {
+          enable: true,
+          mode: "push"
+        },
+        resize: true
+      },
+      modes: {
+        grab: {
+          distance: 140,
+          line_linked: {
+            opacity: 1
+          }
+        },
+        bubble: {
+          distance: 400,
+          size: 40,
+          duration: 2,
+          opacity: 8,
+          speed: 3
+        },
+        repulse: {
+          distance: 200,
+          duration: 0.4
+        },
+        push: {
+          particles_nb: 4
+        },
+        remove: {
+          particles_nb: 2
+        }
+      }
+    },
+    retina_detect: true
+  });
+
+  // Update particles count in the top-right corner
+  const countParticlesEl = document.querySelector(".js-count-particles");
+  const particlesInstance = window.pJSDom[0].pJS;
+  setInterval(() => {
+    if (particlesInstance) {
+      countParticlesEl.textContent = particlesInstance.particles.array.length;
+    }
+  }, 1000);
+</script>
+
+<script>
+(function(){
+const SIZE=4,CELL_GAP=18;
+const board=document.getElementById("board"),gridEl=document.getElementById("grid"),tilesLayer=document.getElementById("tilesLayer");
+const scoreEl=document.getElementById("score"),newGameBtn=document.getElementById("newGame");
+const highScoreEl=document.getElementById("highScore");
+const winOverlay=document.getElementById("winOverlay"),loseOverlay=document.getElementById("loseOverlay");
+const restart1=document.getElementById("restart1"),restart2=document.getElementById("restart2"),keepGoingBtn=document.getElementById("keepGoing");
+
+let grid=[],tileMap=new Map(),tileID=0,score=0,hasWon=false,tileSizePx=0,cellPositions=[];
+let highScore = Number(localStorage.getItem("highScore") || 0);
+highScoreEl.textContent = highScore;
+
+function initDOM(){
+  gridEl.innerHTML="";
+  for(let i=0;i<SIZE*SIZE;i++)gridEl.innerHTML+='<div class="cell"></div>';
+  computeLayout();
+  window.addEventListener("resize",computeLayout);
+}
+
+function computeLayout(){
+  const containerSize=board.clientWidth-48,totalGap=(SIZE-1)*CELL_GAP;
+  tileSizePx=Math.floor((containerSize-totalGap)/SIZE);
+  cellPositions=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)cellPositions.push({top:r*(tileSizePx+CELL_GAP),left:c*(tileSizePx+CELL_GAP)});
+  [...tilesLayer.children].forEach(el=>{positionTile(el,+el.dataset.r,+el.dataset.c);el.style.width=tileSizePx+"px";el.style.height=tileSizePx+"px";});
+}
+
+function startNewGame(){
+  grid=Array.from({length:SIZE},()=>Array(SIZE).fill(0));
+  tileMap.clear();tilesLayer.innerHTML="";tileID=0;score=0;hasWon=false;
+  winOverlay.style.display="none";loseOverlay.style.display="none";
+  scoreEl.textContent = score;
+  highScoreEl.textContent = highScore;
+  spawnRandom();spawnRandom();
+}
+
+function spawnRandom(){
+  const empty=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(grid[r][c]===0)empty.push([r,c]);
+  if(!empty.length)return;
+  const [r,c]=empty[Math.floor(Math.random()*empty.length)];
+  const val=Math.random()<0.9?2:4;
+  grid[r][c]=val;
+  createTile(r,c,val,true);
+}
+
+function createTile(r,c,val,isNew){
+  const el=document.createElement("div");
+  const id=++tileID;
+  el.className="tile";
+  el.dataset.id=id;
+  el.dataset.value=val;
+  el.dataset.r=r;
+  el.dataset.c=c;
+  el.textContent=val;
+  el.style.width=tileSizePx+"px";
+  el.style.height=tileSizePx+"px";
+  positionTile(el,r,c);
+  if(isNew)el.classList.add("new");
+  tilesLayer.appendChild(el);
+  tileMap.set(id,el);
+  return el;
+}
+
+function positionTile(el,r,c){const pos=cellPositions[r*SIZE+c];el.style.top=pos.top+"px";el.style.left=pos.left+"px";}
+
+function rotate(times){
+  for(let t=0;t<times;t++){
+    const newGrid=Array.from({length:SIZE},()=>Array(SIZE).fill(0));
+    for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)newGrid[c][SIZE-1-r]=grid[r][c];
+    grid=newGrid;
+  }
+}
+
+function moveLeft(){
+  let changed=false;
+  for(let r=0;r<SIZE;r++){
+    let row=grid[r];
+    let values=row.filter(v=>v!==0);
+    for(let i=0;i<values.length-1;i++){
+      if(values[i]===values[i+1]){
+        values[i]*=2;score+=values[i];values.splice(i+1,1);changed=true;
+      }
+    }
+    while(values.length<SIZE)values.push(0);
+    for(let c=0;c<SIZE;c++){
+      if(grid[r][c]!==values[c])changed=true;
+      grid[r][c]=values[c];
+    }
+  }
+  return changed;
+}
+
+function makeMove(dir){
+  if(hasWon)return;
+  const rot={left:0,up:3,right:2,down:1}[dir];
+  rotate(rot);
+  const changed=moveLeft();
+  rotate((4-rot)%4);
+  if(!changed)return;
+  spawnRandom();
+  scoreEl.textContent = score;
+  if(score > highScore){
+    highScore = score;
+    highScoreEl.textContent = highScore;
+    localStorage.setItem("highScore", highScore);
+  }
+  rebuildTiles();
+  if(grid.some(row=>row.includes(2048))&&!hasWon){hasWon=true;winOverlay.style.display="flex";}
+  else if(isGameOver())loseOverlay.style.display="flex";
+}
+
+function rebuildTiles(){
+  tilesLayer.innerHTML="";
+  tileMap.clear();
+  for(let r=0;r<SIZE;r++){
+    for(let c=0;c<SIZE;c++){
+      if(grid[r][c]!==0){
+        createTile(r,c,grid[r][c],false);
+      }
+    }
+  }
+}
+
+function isGameOver(){
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(grid[r][c]===0)return false;
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    if(c+1<SIZE && grid[r][c]===grid[r][c+1])return false;
+    if(r+1<SIZE && grid[r][c]===grid[r+1][c])return false;
+  }
+  return true;
+}
+
+window.addEventListener("keydown",e=>{
+  const map={ArrowLeft:"left",ArrowUp:"up",ArrowRight:"right",ArrowDown:"down"};
+  if(map[e.key]){e.preventDefault();makeMove(map[e.key]);}
+});
+
+let sx=0,sy=0;
+board.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+board.addEventListener("touchend",e=>{
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>30||Math.abs(dy)>30){
+    if(Math.abs(dx)>Math.abs(dy))makeMove(dx>0?"right":"left");
+    else makeMove(dy>0?"down":"up");
+  }
+});
+
+newGameBtn.addEventListener("click",startNewGame);
+restart1.addEventListener("click",startNewGame);
+restart2.addEventListener("click",startNewGame);
+keepGoingBtn.addEventListener("click",()=>{winOverlay.style.display="none";hasWon=false;});
+
+initDOM();
+startNewGame();
+})();
+</script>
+</body>
+</html>
+
+
